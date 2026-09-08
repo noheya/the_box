@@ -23,6 +23,7 @@ import {
 } from './types';
 import { playBass, playCowbell, playSnare, resumeAudio } from './audio';
 import { MeasureNotation } from './Notation';
+import woodshedLogo from './assets/woodshed-logo.png';
 
 type Phase = 'idle' | 'countin' | 'playing';
 type PlaybackMode = 'snare' | 'bass' | 'both';
@@ -357,15 +358,15 @@ function App() {
   const rangeStyle = { '--range': `${((accentProbability - 20) / 30) * 100}%` } as React.CSSProperties;
 
   return (
-    <main className="min-h-screen bg-[#f6f4ef] text-[#172b36]">
-      <header className="border-b border-[#d9d9d2] bg-[#f6f4ef]/95">
+    <main className="min-h-screen overflow-hidden bg-[#f6f4ef] text-[#172b36]">
+      <header className="relative z-10 border-b border-[#d9d9d2] bg-[#f6f4ef]/95">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 lg:px-12">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#172b36] text-[#f6a34d]">
               <Sparkles size={18} strokeWidth={2.5} />
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#59717a]">Rhythm lab</p>
+              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#59717a]">木屑 X Woodshed</p>
               <h1 className="font-display text-xl font-bold tracking-tight">The Box</h1>
             </div>
           </div>
@@ -375,7 +376,16 @@ function App() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
+      <section className="relative flex h-52 items-center justify-center overflow-hidden border-b border-[#d9d9d2] bg-white sm:h-64">
+        <img
+          src={woodshedLogo}
+          alt="木屑 X Woodshed"
+          className="h-auto w-[min(52vw,190px)] select-none"
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#172b36]/10 to-transparent" />
+      </section>
+
+      <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
         <div className="mb-10 max-w-3xl">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-[#ee7b38]">Practice with intention</p>
           <h2 className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.04em] md:text-6xl">The Box</h2>
