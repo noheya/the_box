@@ -30,8 +30,15 @@ type PlaybackMode = 'snare' | 'bass' | 'both';
 
 const BASS_KEYS: BassKey[] = ['random', 'C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb'];
 const MAX_MEASURES = 4;
-const GENERATE_LIMIT = 3;
 const LOCKOUT_MS = 15 * 60 * 1000;
+
+function formatSticking(hands: Hand[]) {
+  return hands.reduce<string[]>((groups, hand, index) => {
+    const groupIndex = Math.floor(index / 4);
+    groups[groupIndex] = `${groups[groupIndex] ? `${groups[groupIndex]} ` : ''}${hand}`;
+    return groups;
+  }, []).join('   ');
+}
 
 function StatefulToggle({
   label,
@@ -96,11 +103,10 @@ function App() {
   const [metronomeOn, setMetronomeOn] = useState(true);
   const [countIn, setCountIn] = useState(false);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('snare');
-  const [showCountdown, setShowCountdown] = useState(true);
+  const [showCountdown, setShowCountdown] = useState(false);
   const [notes, setNotes] = useState<Note[]>(() => makeNotes(1, 0.3));
 
-  // Generate limit state
-  const [generateCount, setGenerateCount] = useState(0);
+  // Generate cooldown state
   const [lockoutStart, setLockoutStart] = useState<number | null>(null);
   const [showLockoutModal, setShowLockoutModal] = useState(false);
   const [showRegenerateModal, setShowRegenerateModal] = useState(false);
@@ -109,6 +115,7 @@ function App() {
   // Alternative stickings
   const [altStickings, setAltStickings] = useState<Hand[][]>([]);
   const [showAltStickings, setShowAltStickings] = useState(false);
+  const [selectedHands, setSelectedHands] = useState<Hand[] | null>(null);
 
   // Sticking mode
   const [stickingMode, setStickingMode] = useState<StickingMode>('random');
@@ -140,9 +147,25 @@ function App() {
   const isLockedOut = lockoutStart !== null && Date.now() - lockoutStart < LOCKOUT_MS;
 
   // Sticking calculation based on mode
-  const hands = useMemo<Hand[]>(() => {
+  const calculatedHands = useMemo<Hand[]>(() => {
     if (stickingMode === 'single') return calculateSingleStrokes(notes, startingHand);
     return calculateHandsWithDoubles(notes, startingHand);
+  }, [notes, startingHand, stickingMode]);
+
+  const hands = selectedHands ?? calculatedHands;
+
+  const stickingOptions = useMemo<Hand[][]>(() => {
+    const unique = new Map<string, Hand[]>();
+    [calculatedHands, ...altStickings, ...(selectedHands ? [selectedHands] : [])].forEach((option) => {
+      unique.set(option.join(''), option);
+    });
+    return [...unique.values()];
+  }, [calculatedHands, altStickings, selectedHands]);
+
+  useEffect(() => {
+    setSelectedHands(null);
+    setAltStickings([]);
+    setShowAltStickings(false);
   }, [notes, startingHand, stickingMode]);
 
   const strokeTypes = useMemo<StrokeType[]>(
@@ -190,16 +213,15 @@ function App() {
     setNotes((current) => current.slice(0, newCount * 16));
   };
 
-  const doGenerateAccents = () => {
-    setNotes(makeNotes(measureCount, accentProbability / 100));
-    setGenerateCount((c) => c + 1);
+  const doGenerateAccents = (density = accentProbability) => {
+    setNotes(makeNotes(measureCount, density / 100));
     setLockoutStart(Date.now());
     setShowAltStickings(false);
     setAltStickings([]);
   };
 
   const generateAccents = () => {
-    if (isLockedOut && generateCount >= GENERATE_LIMIT) {
+    if (isLockedOut) {
       setShowLockoutModal(true);
       return;
     }
@@ -207,10 +229,12 @@ function App() {
   };
 
   const confirmBreakLockout = () => {
+    const density = pendingAccentProb ?? accentProbability;
     setShowLockoutModal(false);
-    setGenerateCount(0);
+    if (pendingAccentProb !== null) setAccentProbability(pendingAccentProb);
+    setPendingAccentProb(null);
     setLockoutStart(null);
-    doGenerateAccents();
+    doGenerateAccents(density);
   };
 
   const clearAccents = () => {
@@ -218,15 +242,21 @@ function App() {
   };
 
   const handleAccentDensityChange = (value: number) => {
-    setAccentProbability(value);
+    if (value === accentProbability) return;
     setPendingAccentProb(value);
     setShowRegenerateModal(true);
   };
 
   const confirmRegenerate = () => {
     setShowRegenerateModal(false);
+    if (isLockedOut) {
+      setShowLockoutModal(true);
+      return;
+    }
+    const density = pendingAccentProb ?? accentProbability;
+    if (pendingAccentProb !== null) setAccentProbability(pendingAccentProb);
     setPendingAccentProb(null);
-    doGenerateAccents();
+    doGenerateAccents(density);
   };
 
   const handleShowAltStickings = () => {
@@ -234,9 +264,13 @@ function App() {
       setShowAltStickings(false);
       return;
     }
-    const alts = generateAlternativeStickings(notes, startingHand, stickingMode, 3);
+    const alts = generateAlternativeStickings(notes, startingHand, 'random', 3);
     setAltStickings(alts);
     setShowAltStickings(true);
+  };
+
+  const flipSticking = () => {
+    setSelectedHands(hands.map((hand) => (hand === 'R' ? 'L' : 'R')));
   };
 
   // --- Playback engine ---
@@ -390,10 +424,13 @@ function App() {
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
         <div className="mb-10 max-w-3xl">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-[#ee7b38]">Practice with intention</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-[#ee7b38]">
+            Practice with intention <span className="normal-case tracking-normal">／帶著目的練習</span>
+          </p>
           <h2 className="font-display text-4xl font-bold leading-[1.08] tracking-[-0.04em] md:text-6xl">The Box</h2>
           <p className="mt-5 max-w-xl text-base leading-7 text-[#59717a]">
             Sometimes we don't need more information, but restrictions.
+            <span className="block mt-1">有時候我們需要的不是練習更多新的東西，而是學會去使用那些已經會的。</span>
           </p>
         </div>
 
@@ -413,7 +450,7 @@ function App() {
               <button onClick={clearAccents} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d9d2] px-4 py-3 text-sm font-bold text-[#59717a] transition hover:border-[#ee7b38] hover:text-[#172b36]">
                 <Eraser size={15} /> Clear all accents
               </button>
-              {isLockedOut && generateCount >= GENERATE_LIMIT && (
+              {isLockedOut && (
                 <p className="text-center text-xs font-semibold text-[#c45b32]">
                   Pattern locked — master it before generating a new one
                 </p>
@@ -444,25 +481,45 @@ function App() {
                 )}
               </div>
 
-              {/* Show different stickings */}
               <button
-                onClick={handleShowAltStickings}
+                onClick={flipSticking}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d9d2] px-4 py-2.5 text-sm font-bold text-[#59717a] transition hover:border-[#ee7b38] hover:text-[#172b36] active:scale-[.98]"
               >
-                <Shuffle size={15} /> {showAltStickings ? 'Hide' : 'Show'} different stickings
+                <Shuffle size={15} /> Flip sticking
               </button>
-              {showAltStickings && altStickings.length > 0 && (
+              {stickingMode === 'random' && (
                 <div className="space-y-2">
-                  {altStickings.map((alt, i) => (
-                    <div key={i} className="rounded-xl border border-[#e6e6e0] bg-[#fbfbf8] px-3 py-2">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9aa6a5]">Option {i + 1}</p>
-                      <p className="mt-1 break-all font-display text-sm font-bold tracking-wider text-[#172b36]">{alt.join(' ')}</p>
+                  <button
+                    onClick={handleShowAltStickings}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d9d9d2] px-4 py-2.5 text-sm font-bold text-[#59717a] transition hover:border-[#ee7b38] hover:text-[#172b36] active:scale-[.98]"
+                  >
+                    <Shuffle size={15} /> {showAltStickings ? 'Hide' : 'Show'} different stickings
+                  </button>
+                  {showAltStickings && (
+                    <div className="space-y-2">
+                      {stickingOptions.map((option, index) => {
+                        const isSelected = option.join('') === hands.join('');
+                        return (
+                          <button
+                            key={option.join('')}
+                            onClick={() => setSelectedHands([...option])}
+                            aria-pressed={isSelected}
+                            className={`w-full rounded-xl border px-3 py-2 text-left transition ${
+                              isSelected
+                                ? 'border-[#ee7b38] bg-[#fff4ed] text-[#172b36]'
+                                : 'border-[#e6e6e0] bg-[#fbfbf8] text-[#172b36] hover:border-[#ee7b38]'
+                            }`}
+                          >
+                            <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#9aa6a5]">
+                              {index === 0 ? 'Original' : `Option ${index}`}
+                            </span>
+                            <span className="mt-1 block whitespace-pre-wrap font-display text-sm font-bold tracking-wider">{formatSticking(option)}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
-              {showAltStickings && altStickings.length === 0 && (
-                <p className="text-xs text-[#8b9897]">No alternative stickings found for this pattern.</p>
               )}
             </div>
           </aside>
@@ -502,7 +559,7 @@ function App() {
 
                 <StatefulToggle label="Count-in" active={countIn} onClick={() => setCountIn(!countIn)} />
                 <StatefulToggle label="Metronome" active={metronomeOn} onClick={() => setMetronomeOn(!metronomeOn)} />
-                <StatefulToggle label="Countdown" active={showCountdown} onClick={() => setShowCountdown(!showCountdown)} />
+                <StatefulToggle label="1-2-3-4 display" active={showCountdown} onClick={() => setShowCountdown(!showCountdown)} />
 
                 {/* Playback mode */}
                 <div className="flex gap-1.5">
