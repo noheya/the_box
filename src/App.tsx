@@ -755,7 +755,7 @@ function App() {
           href="https://www.woodshed.tw"
           className="transition hover:text-[#ee7b38] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ee7b38]"
         >
-          © 2026 木屑爵士鼓工作室｜王政元
+          © 2026 Woodshed Drum Studio 木屑爵士鼓工作室｜Cheng-Yuan Wang 王政元
         </a>
       </footer>
 
