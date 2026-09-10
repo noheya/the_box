@@ -31,6 +31,29 @@ type PlaybackMode = 'snare' | 'bass' | 'both';
 const BASS_KEYS: BassKey[] = ['random', 'C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb'];
 const MAX_MEASURES = 4;
 const LOCKOUT_MS = 15 * 60 * 1000;
+const PATTERN_SESSION_KEY = 'the-box-pattern-session-v1';
+
+type SavedPatternSession = {
+  notes: Note[];
+  measureCount: number;
+  lockoutStart: number | null;
+};
+
+function loadSavedPatternSession(): SavedPatternSession | null {
+  try {
+    const saved = window.localStorage.getItem(PATTERN_SESSION_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as SavedPatternSession;
+    const validMeasureCount = Number.isInteger(parsed.measureCount)
+      && parsed.measureCount >= 1
+      && parsed.measureCount <= MAX_MEASURES;
+    const validNotes = Array.isArray(parsed.notes) && parsed.notes.length === parsed.measureCount * 16;
+    if (!validMeasureCount || !validNotes) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function formatSticking(hands: Hand[]) {
   return hands.reduce<string[]>((groups, hand, index) => {
@@ -96,18 +119,19 @@ function Modal({
 }
 
 function App() {
+  const [initialSession] = useState(loadSavedPatternSession);
   const [startingHand, setStartingHand] = useState<Hand>('R');
-  const [measureCount, setMeasureCount] = useState(1);
+  const [measureCount, setMeasureCount] = useState(() => initialSession?.measureCount ?? 1);
   const [accentProbability, setAccentProbability] = useState(30);
   const [bpm, setBpm] = useState(100);
   const [metronomeOn, setMetronomeOn] = useState(true);
   const [countIn, setCountIn] = useState(false);
   const [playbackMode, setPlaybackMode] = useState<PlaybackMode>('snare');
   const [showCountdown, setShowCountdown] = useState(false);
-  const [notes, setNotes] = useState<Note[]>(() => makeNotes(1, 0.3));
+  const [notes, setNotes] = useState<Note[]>(() => initialSession?.notes ?? makeNotes(1, 0.3));
 
   // Generate cooldown state
-  const [lockoutStart, setLockoutStart] = useState<number | null>(null);
+  const [lockoutStart, setLockoutStart] = useState<number | null>(() => initialSession?.lockoutStart ?? null);
   const [showLockoutModal, setShowLockoutModal] = useState(false);
   const [showRegenerateModal, setShowRegenerateModal] = useState(false);
   const [pendingAccentProb, setPendingAccentProb] = useState<number | null>(null);
@@ -149,6 +173,20 @@ function App() {
 
   // Check lockout timer
   const isLockedOut = lockoutStart !== null && Date.now() - lockoutStart < LOCKOUT_MS;
+
+  // Preserve both the active pattern and its cooldown across a page refresh.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(PATTERN_SESSION_KEY, JSON.stringify({ notes, measureCount, lockoutStart }));
+    } catch {
+      // Continue normally when browser storage is unavailable.
+    }
+  }, [notes, measureCount, lockoutStart]);
+
+  // A refresh during the cooldown cannot silently create a fresh pattern.
+  useEffect(() => {
+    if (isLockedOut) setShowLockoutModal(true);
+  }, [isLockedOut]);
 
   // Sticking calculation based on mode
   const calculatedHands = useMemo<Hand[]>(() => {
@@ -417,26 +455,6 @@ function App() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f4ef] text-[#172b36]">
-      <header className="relative z-10 border-b border-[#d9d9d2] bg-[#f6f4ef]/95">
-        <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-6 py-5 lg:px-12">
-          <div />
-          <a
-            href="https://www.woodshed.tw"
-            aria-label="造訪木屑 X Woodshed 主網站"
-            className="mx-4 flex items-center justify-center transition-opacity hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ee7b38]"
-          >
-            <img
-              src={woodshedLogo}
-              alt="木屑 X Woodshed"
-              className="h-auto w-28 select-none mix-blend-multiply"
-            />
-          </a>
-          <div className="hidden justify-self-end items-center gap-2 text-xs font-medium text-[#59717a] sm:flex">
-            <div className="h-2 w-2 rounded-full bg-[#53ae8c]" /> Live validator
-          </div>
-        </div>
-      </header>
-
       <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
         <div className="mb-10 max-w-3xl">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-[#ee7b38]">
@@ -536,6 +554,17 @@ function App() {
                   )}
                 </div>
               )}
+              <a
+                href="https://www.woodshed.tw"
+                aria-label="造訪木屑 X Woodshed 主網站"
+                className="flex justify-center border-t border-[#e6e6e0] pt-5 transition-opacity hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ee7b38]"
+              >
+                <img
+                  src={woodshedLogo}
+                  alt="木屑 X Woodshed"
+                  className="h-auto w-40 select-none mix-blend-multiply"
+                />
+              </a>
             </div>
           </aside>
 
