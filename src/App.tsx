@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, ChevronDown, CircleHelp, Dices, Eraser, FileDown, Info,
   Minus, Music, Pause, Play, Plus, Shuffle, Sparkles, Trash2, Volume2,
-  WandSparkles, X,
+  X,
 } from 'lucide-react';
 import {
   calculateHandsWithDoubles,
@@ -547,8 +547,8 @@ function App() {
           </aside>
 
           {/* --- Main content --- */}
-          <div className="order-1 min-w-0 sm:order-2">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="order-1 flex min-w-0 flex-col sm:order-2">
+            <div className="order-1 mb-5 flex flex-wrap items-center justify-between gap-4 sm:order-none">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9aa6a5]">Current phrase</p>
                 <p className="mt-1 text-sm font-semibold text-[#59717a]">
@@ -563,7 +563,7 @@ function App() {
 
             {/* Independent 1-2-3-4 display; Count-in highlights the active beat. */}
             {showCountdown && (
-              <div className="mb-5 flex items-center justify-center gap-4 rounded-2xl border border-[#f6c4a7] bg-[#fff4ed] py-8">
+              <div className="order-3 mb-5 flex items-center justify-center gap-4 rounded-2xl border border-[#f6c4a7] bg-[#fff4ed] py-8 sm:order-none">
                 {[0, 1, 2, 3].map((beat) => (
                   <div key={beat} className={`flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-bold transition-all duration-150 ${countdownBeat === beat ? 'scale-110 bg-[#ee7b38] text-white shadow-lg' : 'bg-white text-[#c2c9c4]'}`}>
                     {beat + 1}
@@ -573,7 +573,7 @@ function App() {
             )}
 
             {/* Playback bar */}
-            <div className="mb-5 rounded-2xl border border-[#d9d9d2] bg-white p-4 shadow-[0_12px_40px_rgba(23,43,54,0.05)]">
+            <div className="order-4 mb-5 rounded-2xl border border-[#d9d9d2] bg-white p-4 shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-none">
               <div className="flex flex-wrap items-center gap-4">
                 <button onClick={isPlaying ? pausePlayback : startPlayback} aria-label={isPlaying ? 'Stop' : 'Play'} className={`flex h-11 w-11 items-center justify-center rounded-full transition active:scale-95 ${isPlaying ? 'bg-[#172b36] text-white hover:bg-[#0c1b22]' : 'bg-[#ee7b38] text-white hover:bg-[#d9672b]'}`}>
                   {isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
@@ -657,7 +657,7 @@ function App() {
             </div>
 
             {/* View toggles */}
-            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#d9d9d2] bg-white p-4 shadow-[0_12px_40px_rgba(23,43,54,0.05)]">
+            <div className="order-5 mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#d9d9d2] bg-white p-4 shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-none">
               <span className="mr-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#59717a]">View</span>
               <StatefulToggle label="Sticking" active={showSticking} onClick={() => setShowSticking(!showSticking)} />
               <StatefulToggle label="Counting" active={showCounts} onClick={() => setShowCounts(!showCounts)} />
@@ -670,7 +670,7 @@ function App() {
             </div>
 
             {/* Notation */}
-            <div className="overflow-hidden rounded-2xl border border-[#d9d9d2] bg-white shadow-[0_12px_40px_rgba(23,43,54,0.05)]">
+            <div className="order-2 overflow-hidden rounded-2xl border border-[#d9d9d2] bg-white shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-none">
               <div className="flex items-center justify-between border-b border-[#e6e6e0] bg-[#fbfbf8] px-5 py-4">
                 <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-[#59717a]">
                   <span className="h-2 w-2 rounded-full bg-[#ee7b38]" /> Click note heads to toggle accents
@@ -738,12 +738,6 @@ function App() {
                   {stickingMode === 'single' ? 'Single strokes only' : `${doubleCount} doubles woven in`}
                 </span>
               </div>
-            </div>
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#cfe5dc] bg-[#edf8f3] p-4 text-sm text-[#397563]">
-              <WandSparkles className="mt-0.5 shrink-0" size={17} />
-              <p>
-                <strong className="font-bold">Pattern optimized.</strong> Accents are kept as single strokes, while doubles are placed where they feel natural. Hide the sticking to solve it yourself, then reveal to compare.
-              </p>
             </div>
           </div>
         </section>
