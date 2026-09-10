@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, ChevronDown, CircleHelp, Dices, Eraser, FileDown, Info,
-  Minus, Music, Pause, Play, Plus, Shuffle, Sparkles, Trash2, Volume2,
+  Minus, Music, Pause, Play, Plus, Shuffle, Trash2, Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -418,15 +418,7 @@ function App() {
     <main className="min-h-screen overflow-hidden bg-[#f6f4ef] text-[#172b36]">
       <header className="relative z-10 border-b border-[#d9d9d2] bg-[#f6f4ef]/95">
         <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-6 py-5 lg:px-12">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#172b36] text-[#f6a34d]">
-              <Sparkles size={18} strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.12em] text-[#59717a]">木屑 X Woodshed</p>
-              <h1 className="font-display text-xl font-bold tracking-tight">The Box</h1>
-            </div>
-          </div>
+          <div />
           <a
             href="https://www.woodshed.tw"
             aria-label="造訪木屑 X Woodshed 主網站"
