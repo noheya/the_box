@@ -563,7 +563,7 @@ function App() {
 
             {/* Independent 1-2-3-4 display; Count-in highlights the active beat. */}
             {showCountdown && (
-              <div className="order-3 mb-5 flex items-center justify-center gap-4 rounded-2xl border border-[#f6c4a7] bg-[#fff4ed] py-8 sm:order-none">
+              <div className="order-2 mb-5 flex items-center justify-center gap-4 rounded-2xl border border-[#f6c4a7] bg-[#fff4ed] py-8 sm:order-none">
                 {[0, 1, 2, 3].map((beat) => (
                   <div key={beat} className={`flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-bold transition-all duration-150 ${countdownBeat === beat ? 'scale-110 bg-[#ee7b38] text-white shadow-lg' : 'bg-white text-[#c2c9c4]'}`}>
                     {beat + 1}
@@ -670,7 +670,7 @@ function App() {
             </div>
 
             {/* Notation */}
-            <div className="order-2 overflow-hidden rounded-2xl border border-[#d9d9d2] bg-white shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-none">
+            <div className="order-3 overflow-hidden rounded-2xl border border-[#d9d9d2] bg-white shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-none">
               <div className="flex items-center justify-between border-b border-[#e6e6e0] bg-[#fbfbf8] px-5 py-4">
                 <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.16em] text-[#59717a]">
                   <span className="h-2 w-2 rounded-full bg-[#ee7b38]" /> Click note heads to toggle accents
