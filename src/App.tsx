@@ -750,6 +750,15 @@ function App() {
         </section>
       </div>
 
+      <footer className="border-t border-[#d9d9d2] px-6 py-6 text-center text-xs font-medium text-[#59717a] lg:px-12">
+        <a
+          href="https://www.woodshed.tw"
+          className="transition hover:text-[#ee7b38] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ee7b38]"
+        >
+          © 2026 木屑爵士鼓工作室｜王政元
+        </a>
+      </footer>
+
       {/* Lockout modal */}
       {showLockoutModal && (
         <Modal
