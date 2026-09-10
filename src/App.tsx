@@ -140,8 +140,12 @@ function App() {
   // Refs mirror state so the running playback loop reads live values each tick
   const playbackModeRef = useRef(playbackMode);
   const metronomeOnRef = useRef(metronomeOn);
+  const notesRef = useRef(notes);
+  const bassLineRef = useRef(bassLine);
   playbackModeRef.current = playbackMode;
   metronomeOnRef.current = metronomeOn;
+  notesRef.current = notes;
+  bassLineRef.current = bassLine;
 
   // Check lockout timer
   const isLockedOut = lockoutStart !== null && Date.now() - lockoutStart < LOCKOUT_MS;
@@ -298,16 +302,14 @@ function App() {
     resumeAudio();
     stepRef.current = 0;
 
-    const bassByStep = new Map<number, BassNote>();
-    for (const bn of bassLine) bassByStep.set(bn.step, bn);
-
     const playPhraseSounds = (index: number) => {
       const mode = playbackModeRef.current;
+      const note = notesRef.current[index];
       if (mode === 'snare' || mode === 'both') {
-        playSnare(notes[index].accent);
+        if (note) playSnare(note.accent);
       }
       if (mode === 'bass' || mode === 'both') {
-        const bn = bassByStep.get(index);
+        const bn = bassLineRef.current.find((bassNote) => bassNote.step === index);
         if (bn) {
           const durSec = (60 / bpm / 4) * bn.duration;
           playBass(bn.pitch, bn.velocity, durSec);
@@ -354,14 +356,14 @@ function App() {
 
     function playTick() {
       stepRef.current += 1;
-      if (stepRef.current >= notes.length) stepRef.current = 0;
+      if (stepRef.current >= notesRef.current.length) stepRef.current = 0;
       const index = stepRef.current;
       setCurrentNote(index);
       playPhraseSounds(index);
       playMetronome(index % 16);
       timerRef.current = window.setTimeout(playTick, intervalMs);
     }
-  }, [bpm, notes, countIn, bassLine, intervalMs]);
+  }, [bpm, countIn, intervalMs]);
 
   const pausePlayback = useCallback(() => {
     if (timerRef.current !== null) {
