@@ -417,7 +417,7 @@ function App() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f4ef] text-[#172b36]">
       <header className="relative z-10 border-b border-[#d9d9d2] bg-[#f6f4ef]/95">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-5 lg:px-12">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-6 py-5 lg:px-12">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#172b36] text-[#f6a34d]">
               <Sparkles size={18} strokeWidth={2.5} />
@@ -427,23 +427,22 @@ function App() {
               <h1 className="font-display text-xl font-bold tracking-tight">The Box</h1>
             </div>
           </div>
-          <div className="hidden items-center gap-2 text-xs font-medium text-[#59717a] sm:flex">
+          <a
+            href="https://www.woodshed.tw"
+            aria-label="造訪木屑 X Woodshed 主網站"
+            className="mx-4 flex items-center justify-center transition-opacity hover:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ee7b38]"
+          >
+            <img
+              src={woodshedLogo}
+              alt="木屑 X Woodshed"
+              className="h-auto w-28 select-none mix-blend-multiply"
+            />
+          </a>
+          <div className="hidden justify-self-end items-center gap-2 text-xs font-medium text-[#59717a] sm:flex">
             <div className="h-2 w-2 rounded-full bg-[#53ae8c]" /> Live validator
           </div>
         </div>
       </header>
-
-      <a
-        href="https://www.woodshed.tw"
-        aria-label="造訪木屑 X Woodshed 主網站"
-        className="relative flex h-52 items-center justify-center overflow-hidden border-b border-[#d9d9d2] bg-[#f6f4ef] transition hover:bg-[#efeee8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#ee7b38] sm:h-64"
-      >
-        <img
-          src={woodshedLogo}
-          alt="木屑 X Woodshed"
-          className="h-auto w-[min(52vw,190px)] select-none mix-blend-multiply"
-        />
-      </a>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
         <div className="mb-10 max-w-3xl">
