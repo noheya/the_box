@@ -133,7 +133,6 @@ function App() {
   // Generate cooldown state
   const [lockoutStart, setLockoutStart] = useState<number | null>(() => initialSession?.lockoutStart ?? null);
   const [showLockoutModal, setShowLockoutModal] = useState(false);
-  const [showRegenerateModal, setShowRegenerateModal] = useState(false);
   const [pendingAccentProb, setPendingAccentProb] = useState<number | null>(null);
 
   // Alternative stickings
@@ -284,19 +283,17 @@ function App() {
   };
 
   const handleAccentDensityChange = (value: number) => {
-    if (value === accentProbability) return;
-    setPendingAccentProb(value);
-    setShowRegenerateModal(true);
+    setPendingAccentProb(value === accentProbability ? null : value);
   };
 
-  const confirmRegenerate = () => {
-    setShowRegenerateModal(false);
+  const requestAccentRegeneration = () => {
+    if (pendingAccentProb === null) return;
     if (isLockedOut) {
       setShowLockoutModal(true);
       return;
     }
-    const density = pendingAccentProb ?? accentProbability;
-    if (pendingAccentProb !== null) setAccentProbability(pendingAccentProb);
+    setAccentProbability(pendingAccentProb);
+    const density = pendingAccentProb;
     setPendingAccentProb(null);
     doGenerateAccents(density);
   };
@@ -451,7 +448,8 @@ function App() {
     });
   };
 
-  const rangeStyle = { '--range': `${((accentProbability - 20) / 30) * 100}%` } as React.CSSProperties;
+  const displayedAccentProbability = pendingAccentProb ?? accentProbability;
+  const rangeStyle = { '--range': `${((displayedAccentProbability - 20) / 30) * 100}%` } as React.CSSProperties;
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f4ef] text-[#172b36]">
@@ -669,10 +667,26 @@ function App() {
                   <div className="flex-1">
                     <div className="mb-1 flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#59717a]">Accent density</span>
-                      <span className="font-display text-sm font-bold text-[#ee7b38]">{accentProbability}%</span>
+                      <span className="font-display text-sm font-bold text-[#ee7b38]">{displayedAccentProbability}%</span>
                     </div>
-                    <input aria-label="Accent probability" type="range" min="20" max="50" value={accentProbability} onChange={(event) => handleAccentDensityChange(Number(event.target.value))} style={rangeStyle} className="accent-range w-full" />
+                    <input aria-label="Accent probability" type="range" min="20" max="50" value={displayedAccentProbability} onChange={(event) => handleAccentDensityChange(Number(event.target.value))} style={rangeStyle} className="accent-range w-full" />
                     <div className="mt-1 flex justify-between text-[10px] font-semibold text-[#9aa6a5]"><span>SPARSE</span><span>DENSE</span></div>
+                    {pendingAccentProb !== null && (
+                      <div className="mt-3 flex items-center gap-2">
+                        <button
+                          onClick={requestAccentRegeneration}
+                          className="rounded-lg border border-[#ee7b38] px-3 py-1.5 text-[11px] font-bold text-[#c45b32] transition hover:bg-[#fff4ed] active:scale-[.98]"
+                        >
+                          Apply new density
+                        </button>
+                        <button
+                          onClick={() => setPendingAccentProb(null)}
+                          className="rounded-lg px-3 py-1.5 text-[11px] font-bold text-[#59717a] transition hover:bg-[#eef0eb] hover:text-[#172b36] active:scale-[.98]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -783,18 +797,6 @@ function App() {
           cancelLabel="Keep practicing"
           onConfirm={confirmBreakLockout}
           onCancel={() => setShowLockoutModal(false)}
-        />
-      )}
-
-      {/* Regenerate after accent density change */}
-      {showRegenerateModal && (
-        <Modal
-          title="Accent density changed"
-          message="You changed the accent density. Would you like to generate a new pattern with the updated density?"
-          confirmLabel="Generate new pattern"
-          cancelLabel="Keep current pattern"
-          onConfirm={confirmRegenerate}
-          onCancel={() => { setShowRegenerateModal(false); setPendingAccentProb(null); }}
         />
       )}
     </main>
