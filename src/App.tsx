@@ -140,8 +140,10 @@ function App() {
   // Refs mirror state so the running playback loop reads live values each tick
   const playbackModeRef = useRef(playbackMode);
   const metronomeOnRef = useRef(metronomeOn);
+  const showCountdownRef = useRef(showCountdown);
   playbackModeRef.current = playbackMode;
   metronomeOnRef.current = metronomeOn;
+  showCountdownRef.current = showCountdown;
 
   // Check lockout timer
   const isLockedOut = lockoutStart !== null && Date.now() - lockoutStart < LOCKOUT_MS;
@@ -287,28 +289,12 @@ function App() {
 
   const intervalMs = (60 / bpm / 4) * 1000;
 
-  // The 1-2-3-4 display only pulses while the audible metronome is playing.
-  // During count-in, the playback engine drives it so it stays aligned with audio.
+  // Clear the visual cue whenever it cannot be driven by the audible metronome.
   useEffect(() => {
-    if (!showCountdown || !metronomeOn) {
+    if (!showCountdown || !metronomeOn || phase === 'idle') {
       setCountdownBeat(-1);
-      return undefined;
     }
-    if (phase !== 'playing') return undefined;
-
-    let beat = 0;
-    let visualTimer: number | null = null;
-    const tick = () => {
-      setCountdownBeat(beat);
-      beat = (beat + 1) % 4;
-      visualTimer = window.setTimeout(tick, (60 / bpm) * 1000);
-    };
-    tick();
-
-    return () => {
-      if (visualTimer !== null) clearTimeout(visualTimer);
-    };
-  }, [showCountdown, metronomeOn, bpm, phase]);
+  }, [showCountdown, metronomeOn, phase]);
 
   const startPlayback = useCallback(() => {
     resumeAudio();
@@ -332,12 +318,15 @@ function App() {
     };
 
     const playMetronome = (localIndex: number) => {
-      if (metronomeOnRef.current && localIndex % 4 === 0) playCowbell(localIndex === 0);
+      if (metronomeOnRef.current && localIndex % 4 === 0) {
+        playCowbell(localIndex === 0);
+        if (showCountdownRef.current) setCountdownBeat(Math.floor(localIndex / 4) % 4);
+      }
     };
 
     if (countIn) {
       setPhase('countin');
-      setCountdownBeat(showCountdown && metronomeOn ? 0 : -1);
+      setCountdownBeat(showCountdownRef.current && metronomeOnRef.current ? 0 : -1);
       if (metronomeOnRef.current) playCowbell(true);
 
       const countInTick = () => {
@@ -353,7 +342,7 @@ function App() {
           return;
         }
         const beat = Math.floor(stepRef.current / 4);
-        if (showCountdown && metronomeOnRef.current) setCountdownBeat(beat);
+        if (showCountdownRef.current && metronomeOnRef.current) setCountdownBeat(beat);
         if (stepRef.current % 4 === 0 && metronomeOnRef.current) playCowbell(beat === 0);
         timerRef.current = window.setTimeout(countInTick, intervalMs);
       };
@@ -375,7 +364,7 @@ function App() {
       playMetronome(index % 16);
       timerRef.current = window.setTimeout(playTick, intervalMs);
     }
-  }, [bpm, notes, countIn, bassLine, intervalMs, showCountdown, metronomeOn]);
+  }, [bpm, notes, countIn, bassLine, intervalMs]);
 
   const pausePlayback = useCallback(() => {
     if (timerRef.current !== null) {
