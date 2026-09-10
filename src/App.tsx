@@ -85,7 +85,7 @@ function Modal({
           <h3 className="font-display text-lg font-bold">{title}</h3>
           <button onClick={onCancel} className="text-[#9aa6a5] hover:text-[#172b36]"><X size={18} /></button>
         </div>
-        <p className="mb-6 text-sm leading-6 text-[#59717a]">{message}</p>
+        <p className="mb-6 whitespace-pre-line text-sm leading-6 text-[#59717a]">{message}</p>
         <div className="flex justify-end gap-3">
           <button onClick={onCancel} className="rounded-xl border border-[#d9d9d2] px-4 py-2.5 text-sm font-bold text-[#59717a] transition hover:border-[#172b36] hover:text-[#172b36]">{cancelLabel}</button>
           <button onClick={onConfirm} className="rounded-xl bg-[#ee7b38] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#d9672b] active:scale-[.98]">{confirmLabel}</button>
@@ -287,6 +287,29 @@ function App() {
 
   const intervalMs = (60 / bpm / 4) * 1000;
 
+  // The 1-2-3-4 display is an independent visual metronome. During count-in,
+  // the playback engine drives it so it stays exactly aligned with the audio.
+  useEffect(() => {
+    if (!showCountdown) {
+      setCountdownBeat(-1);
+      return undefined;
+    }
+    if (phase === 'countin') return undefined;
+
+    let beat = 0;
+    let visualTimer: number | null = null;
+    const tick = () => {
+      setCountdownBeat(beat);
+      beat = (beat + 1) % 4;
+      visualTimer = window.setTimeout(tick, (60 / bpm) * 1000);
+    };
+    tick();
+
+    return () => {
+      if (visualTimer !== null) clearTimeout(visualTimer);
+    };
+  }, [showCountdown, bpm, phase]);
+
   const startPlayback = useCallback(() => {
     resumeAudio();
     stepRef.current = 0;
@@ -436,7 +459,7 @@ function App() {
 
         <section className="grid gap-5 lg:grid-cols-[300px_1fr]">
           {/* --- Sidebar Controls --- */}
-          <aside className="rounded-2xl border border-[#d9d9d2] bg-white p-5 shadow-[0_12px_40px_rgba(23,43,54,0.05)]">
+          <aside className="order-2 rounded-2xl border border-[#d9d9d2] bg-white p-5 shadow-[0_12px_40px_rgba(23,43,54,0.05)] sm:order-1">
             <div className="mb-7 flex items-center justify-between">
               <h3 className="font-display text-lg font-bold">Controls</h3>
               <CircleHelp size={18} className="text-[#9aa6a5]" />
@@ -525,7 +548,7 @@ function App() {
           </aside>
 
           {/* --- Main content --- */}
-          <div className="min-w-0">
+          <div className="order-1 min-w-0 sm:order-2">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#9aa6a5]">Current phrase</p>
@@ -731,7 +754,7 @@ function App() {
       {showLockoutModal && (
         <Modal
           title="Pattern locked"
-          message="Are you sure you have mastered this pattern? You've generated 3 patterns in the last 15 minutes. Take your time to internalize the current one before moving on."
+          message={'Are you sure you have mastered this pattern? Take your time to internalize the current one before moving on. Tip: Try play with generated bass sound and move the accents on the toms!\n\n你確定你已經練好了嗎？練新的之前花點時間內化這個組合。小秘訣：試試看跟著bass的旋律一起練習，或是把重音打在Tom上面！'}
           confirmLabel="Generate new pattern"
           cancelLabel="Keep practicing"
           onConfirm={confirmBreakLockout}
