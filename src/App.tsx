@@ -376,14 +376,17 @@ function App() {
         </div>
       </header>
 
-      <section className="relative flex h-52 items-center justify-center overflow-hidden border-b border-[#d9d9d2] bg-white sm:h-64">
+      <a
+        href="https://www.woodshed.tw"
+        aria-label="造訪木屑 X Woodshed 主網站"
+        className="relative flex h-52 items-center justify-center overflow-hidden border-b border-[#d9d9d2] bg-[#f6f4ef] transition hover:bg-[#efeee8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#ee7b38] sm:h-64"
+      >
         <img
           src={woodshedLogo}
           alt="木屑 X Woodshed"
-          className="h-auto w-[min(52vw,190px)] select-none"
+          className="h-auto w-[min(52vw,190px)] select-none mix-blend-multiply"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#172b36]/10 to-transparent" />
-      </section>
+      </a>
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-10 lg:px-12 lg:py-14">
         <div className="mb-10 max-w-3xl">
