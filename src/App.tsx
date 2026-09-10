@@ -140,10 +140,8 @@ function App() {
   // Refs mirror state so the running playback loop reads live values each tick
   const playbackModeRef = useRef(playbackMode);
   const metronomeOnRef = useRef(metronomeOn);
-  const showCountdownRef = useRef(showCountdown);
   playbackModeRef.current = playbackMode;
   metronomeOnRef.current = metronomeOn;
-  showCountdownRef.current = showCountdown;
 
   // Check lockout timer
   const isLockedOut = lockoutStart !== null && Date.now() - lockoutStart < LOCKOUT_MS;
@@ -289,12 +287,12 @@ function App() {
 
   const intervalMs = (60 / bpm / 4) * 1000;
 
-  // Clear the visual cue whenever it cannot be driven by the audible metronome.
+  // Keep the current beat in sync with the audio engine even while the display is hidden.
   useEffect(() => {
-    if (!showCountdown || !metronomeOn || phase === 'idle') {
+    if (!metronomeOn || phase === 'idle') {
       setCountdownBeat(-1);
     }
-  }, [showCountdown, metronomeOn, phase]);
+  }, [metronomeOn, phase]);
 
   const startPlayback = useCallback(() => {
     resumeAudio();
@@ -320,13 +318,13 @@ function App() {
     const playMetronome = (localIndex: number) => {
       if (metronomeOnRef.current && localIndex % 4 === 0) {
         playCowbell(localIndex === 0);
-        if (showCountdownRef.current) setCountdownBeat(Math.floor(localIndex / 4) % 4);
+        setCountdownBeat(Math.floor(localIndex / 4) % 4);
       }
     };
 
     if (countIn) {
       setPhase('countin');
-      setCountdownBeat(showCountdownRef.current && metronomeOnRef.current ? 0 : -1);
+      setCountdownBeat(metronomeOnRef.current ? 0 : -1);
       if (metronomeOnRef.current) playCowbell(true);
 
       const countInTick = () => {
@@ -334,7 +332,6 @@ function App() {
         if (stepRef.current >= 16) {
           stepRef.current = 0;
           setPhase('playing');
-          setCountdownBeat(-1);
           setCurrentNote(0);
           playPhraseSounds(0);
           playMetronome(0);
@@ -342,7 +339,7 @@ function App() {
           return;
         }
         const beat = Math.floor(stepRef.current / 4);
-        if (showCountdownRef.current && metronomeOnRef.current) setCountdownBeat(beat);
+        if (metronomeOnRef.current) setCountdownBeat(beat);
         if (stepRef.current % 4 === 0 && metronomeOnRef.current) playCowbell(beat === 0);
         timerRef.current = window.setTimeout(countInTick, intervalMs);
       };
@@ -375,6 +372,19 @@ function App() {
     setCurrentNote(-1);
     setCountdownBeat(-1);
   }, []);
+
+  // Space always toggles transport, regardless of which control was last used.
+  useEffect(() => {
+    const togglePlaybackWithSpace = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || event.repeat) return;
+      event.preventDefault();
+      if (phase === 'idle') startPlayback();
+      else pausePlayback();
+    };
+
+    window.addEventListener('keydown', togglePlaybackWithSpace);
+    return () => window.removeEventListener('keydown', togglePlaybackWithSpace);
+  }, [phase, pausePlayback, startPlayback]);
 
   useEffect(() => {
     if (isPlaying) stopPlayback();
