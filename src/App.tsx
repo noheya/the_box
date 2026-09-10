@@ -539,8 +539,8 @@ function App() {
               </div>
             </div>
 
-            {/* Count-in visual countdown — only when enabled and in count-in phase */}
-            {phase === 'countin' && showCountdown && (
+            {/* Independent 1-2-3-4 display; Count-in highlights the active beat. */}
+            {showCountdown && (
               <div className="mb-5 flex items-center justify-center gap-4 rounded-2xl border border-[#f6c4a7] bg-[#fff4ed] py-8">
                 {[0, 1, 2, 3].map((beat) => (
                   <div key={beat} className={`flex h-16 w-16 items-center justify-center rounded-full font-display text-3xl font-bold transition-all duration-150 ${countdownBeat === beat ? 'scale-110 bg-[#ee7b38] text-white shadow-lg' : 'bg-white text-[#c2c9c4]'}`}>
